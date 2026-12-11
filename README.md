@@ -5,7 +5,7 @@
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Android_8.0+-229900?logo=android&logoColor=white)](https://developer.android.com/about/versions)
 
-**Asavios Flash** (a rebrand of [80bee](https://github.com/Endda/80bee-app)) is a native, standalone Android utility designed for complete, root-free device management. It brings the power of developer tools like ADB (Android Debug Bridge) and Fastboot directly into a clean, modern, Material Design 3 interface.
+**Asavios Flash**  is a native, standalone Android utility designed for complete, root-free device management. It brings the power of developer tools like ADB (Android Debug Bridge) and Fastboot directly into a clean, modern, Material Design 3 interface.
 
 The application operates in two modes:
 1. **Local Mode (Standalone):** Runs on your own device, utilizing the [Shizuku API](https://shizuku.rikka.app/) to execute system-level commands and modify device configurations without requiring root access.
@@ -77,7 +77,7 @@ The output APK will be generated at `app/build/outputs/apk/debug/app-debug.apk`.
 
 ## ⚠️ Disclaimer
 
-80bee is a powerful utility designed for developers and power users.
+Asavios Flash is a powerful utility designed for developers and power users.
 *   Modifying system settings, disabling critical packages, or flashing boot partitions via Fastboot can cause bootloops or system instability.
 *   Use this application at your own risk. The developer is not responsible for any bricked devices or loss of data.
 
