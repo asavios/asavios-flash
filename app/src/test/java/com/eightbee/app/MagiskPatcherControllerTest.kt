@@ -564,7 +564,7 @@ class MagiskPatcherControllerTest {
     private companion object {
         val EXPECTED_SUCCESS_TRACE = """
             sink error=false MagiskPatcherController [PATCH] [INFO] Initializing scoped workspace... @ InProgress(progress=0.05, label=Initializing scoped workspace...)
-            call shell rm -rf /data/local/tmp/asavios_patcher && mkdir -p /data @ InProgress(progress=0.05, label=Initializing scoped workspace...)
+            call shell rm -rf /data/local/tmp/asavios_patcher && mkdir -p /da @ InProgress(progress=0.05, label=Initializing scoped workspace...)
             sink error=false MagiskPatcherController [PATCH] [INFO] Pushing boot image... @ InProgress(progress=0.05, label=Initializing scoped workspace...)
             call push /data/local/tmp/asavios_patcher/boot.img @ InProgress(progress=0.1, label=Uploading boot image...)
             sink error=false MagiskPatcherController [PATCH] [INFO] Pushing Magisk components... @ InProgress(progress=0.5, label=Uploading boot image (0.0 MB)...)
@@ -576,7 +576,7 @@ class MagiskPatcherControllerTest {
             call push /data/local/tmp/asavios_patcher/magisk64 @ InProgress(progress=0.625, label=Pushed magiskinit)
             sink error=false MagiskPatcherController [PATCH] [INFO] Executing boot_patch.sh... @ InProgress(progress=0.65, label=Pushed magisk64)
             call shell chmod +x /data/local/tmp/asavios_patcher/* @ InProgress(progress=0.7, label=Setting permissions...)
-            call live cd /data/local/tmp/asavios_patcher && export KEEPVERITY=t @ InProgress(progress=0.75, label=Patching kernel image...)
+            call live cd /data/local/tmp/asavios_patcher && export KEEPVERITY @ InProgress(progress=0.75, label=Patching kernel image...)
             sink error=false MagiskPatcherController [PATCH] [PROMPT] Patching boot image... @ InProgress(progress=0.75, label=Patching kernel image...)
             sink error=false MagiskPatcherController [PATCH] [INFO] Locating patched image... @ InProgress(progress=0.75, label=Patching kernel image...)
             call shell ls /data/local/tmp/asavios_patcher/new-boot.img @ InProgress(progress=0.8, label=Locating patched image...)
