@@ -1,0 +1,273 @@
+package com.eightbee.app.ui
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import com.eightbee.app.R
+import com.eightbee.app.features.BackgroundOperationCoordinator
+import com.eightbee.app.features.DeviceTweaksController
+
+@Composable
+internal fun rememberNotificationPermissionLauncher(onProceed: () -> Unit): () -> Unit {
+    val context = LocalContext.current
+    val currentOnProceed by rememberUpdatedState(onProceed)
+    val launcher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { _ ->
+        currentOnProceed()
+    }
+    return {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            currentOnProceed()
+        }
+    }
+}
+
+@Composable
+fun BatteryDiagnosticScreen(
+    controller: DeviceTweaksController,
+    backgroundOperations: BackgroundOperationCoordinator,
+    onBack: () -> Unit
+) {
+    val isMonitoring by backgroundOperations.isMonitoringBattery.collectAsState()
+    val telemetryText by backgroundOperations.batteryTelemetry.collectAsState()
+    val startMonitoringWithPermission = rememberNotificationPermissionLauncher {
+        controller.startBatteryMonitoring()
+    }
+
+    ToolScreenScaffold(
+        title = stringResource(R.string.battery_diag_title),
+        onBack = onBack
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            ToolIntroCard(
+                title = stringResource(R.string.battery_diag_card_title),
+                description = stringResource(R.string.battery_diag_card_desc)
+            )
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(
+                        if (isMonitoring) R.string.battery_diag_monitoring_active
+                        else R.string.battery_diag_monitoring_stopped
+                    ),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Button(
+                    onClick = {
+                        if (isMonitoring) {
+                            controller.stopBatteryMonitoring()
+                        } else {
+                            startMonitoringWithPermission()
+                        }
+                    }
+                ) {
+                    Text(
+                        stringResource(
+                            if (isMonitoring) R.string.battery_diag_stop_scan
+                            else R.string.battery_diag_start_scan
+                        )
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+            if (isMonitoring && telemetryText.isNotEmpty()) {
+                val parsedData = remember(telemetryText) { parseBatteryDumpsys(telemetryText) }
+                BatteryMetricsView(parsedData)
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                if (parsedData.isCharging) {
+                    AlertBanner(
+                        title = stringResource(R.string.battery_diag_charging_title),
+                        message = stringResource(R.string.battery_diag_charging_desc),
+                        iconContentDescription = stringResource(R.string.battery_diag_cd_charging_warning),
+                        tone = AlertTone.Error
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FilledTonalButton(
+                        onClick = { controller.simulateBatteryUnplug() },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(stringResource(R.string.battery_diag_simulate_unplug))
+                    }
+                    Button(
+                        onClick = { controller.resetBatterySimulation() },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(stringResource(R.string.battery_diag_reset_charging))
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                Text(
+                    text = stringResource(R.string.battery_diag_raw_console),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.align(Alignment.Start)
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.small,
+                    color = MaterialTheme.colorScheme.surfaceVariant
+                ) {
+                    Text(
+                        text = telemetryText,
+                        fontFamily = FontFamily.Monospace,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(12.dp)
+                    )
+                }
+            } else {
+                Text(
+                    text = stringResource(R.string.battery_diag_empty_prompt),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(vertical = 32.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun BatteryMetricsView(data: BatteryMetrics) {
+    Card(
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = stringResource(R.string.battery_diag_key_telemetry),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+
+            MetricRow(
+                stringResource(R.string.battery_diag_metric_level),
+                stringResource(R.string.battery_diag_level_format, data.level)
+            )
+            MetricRow(stringResource(R.string.battery_diag_metric_health), data.healthString)
+            MetricRow(
+                stringResource(R.string.battery_diag_metric_temp),
+                stringResource(R.string.battery_diag_temp_format, data.temp.toString())
+            )
+            MetricRow(
+                stringResource(R.string.battery_diag_metric_voltage),
+                stringResource(R.string.battery_diag_voltage_format, data.voltage.toString())
+            )
+            MetricRow(
+                stringResource(R.string.battery_diag_metric_power),
+                stringResource(
+                    if (data.isCharging) R.string.battery_diag_power_charging
+                    else R.string.battery_diag_power_battery
+                )
+            )
+        }
+    }
+}
+
+@Composable
+fun MetricRow(label: String, value: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(label, fontWeight = FontWeight.SemiBold)
+        Text(value, color = MaterialTheme.colorScheme.primary)
+    }
+}
+
+data class BatteryMetrics(
+    val level: Int,
+    val temp: Double,
+    val voltage: Double,
+    val isCharging: Boolean,
+    val healthString: String
+)
+
+fun parseBatteryDumpsys(raw: String): BatteryMetrics {
+    var level = 0
+    var temp = 0.0
+    var voltage = 0.0
+    var isCharging = false
+    var health = 1
+
+    val lines = raw.split("\n")
+    for (line in lines) {
+        val trimmed = line.trim()
+        when {
+            trimmed.startsWith("level:") -> {
+                level = trimmed.substringAfter("level:").trim().toIntOrNull() ?: 0
+            }
+            trimmed.startsWith("temperature:") || trimmed.startsWith("temp:") -> {
+                val tempRaw = trimmed.substringAfter("temp:").substringAfter("temperature:").trim().toDoubleOrNull() ?: 0.0
+                temp = tempRaw / 10.0 // dumpsys temp is in tenths of a degree
+            }
+            trimmed.startsWith("voltage:") -> {
+                val voltRaw = trimmed.substringAfter("voltage:").trim().toDoubleOrNull() ?: 0.0
+                voltage = voltRaw / 1000.0 // dumpsys voltage is in millivolts
+            }
+            trimmed.startsWith("AC powered: true") || trimmed.startsWith("USB powered: true") || trimmed.startsWith("Wireless powered: true") -> {
+                isCharging = true
+            }
+            trimmed.startsWith("health:") -> {
+                health = trimmed.substringAfter("health:").trim().toIntOrNull() ?: 1
+            }
+        }
+    }
+
+    val healthStr = when (health) {
+        2 -> "Good"
+        3 -> "Overheat"
+        4 -> "Dead"
+        5 -> "Over Voltage"
+        6 -> "Unspecified Failure"
+        7 -> "Cold"
+        else -> "Unknown"
+    }
+
+    return BatteryMetrics(level, temp, voltage, isCharging, healthStr)
+}

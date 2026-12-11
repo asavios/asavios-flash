@@ -1,0 +1,27 @@
+*.class
+*.log
+
+# Android Studio / IntelliJ / VS Code files
+.idea/
+.vscode/
+*.iml
+.gradle/
+.kotlin/
+local.properties
+
+# Build outputs
+build/
+app/build/
+adblib/build/
+*.apk
+*.ap_
+*.aab
+
+# Signing keys and properties (CRITICAL for security)
+*.jks
+*.keystore
+keystore.properties
+
+# Local documentation
+docs/
+.agents/skills/
